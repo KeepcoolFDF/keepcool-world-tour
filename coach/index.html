@@ -142,6 +142,11 @@
       </form>
       <div id="lignes"></div>
       <button type="button" class="bouton large" id="suite" hidden>Voir la suite</button>
+      <form class="filtres" id="formCodeCarnet" style="margin-top:34px">
+        <input class="champ" id="ccPseudo" aria-label="Pseudo de l’adhérent" placeholder="Code de carnet oublié : son pseudo" maxlength="20">
+        <button class="bouton">Nouveau code</button>
+      </form>
+      <p class="message" id="ccResultat" role="status" hidden></p>
     </section>
   </div>
 </main>
@@ -455,6 +460,17 @@
       el('corOk').disabled = false; el('correction').close();
       chercher(0); actualiser();
     }, function (m) { el('corOk').disabled = false; dire('corErreur', m); });
+  };
+
+  el('formCodeCarnet').onsubmit = function (e) {
+    e.preventDefault();
+    var pseudo = el('ccPseudo').value.trim();
+    if (!pseudo) return;
+    dire('ccResultat', 'Un instant…');
+    demander('codeCarnet', { pseudo: pseudo }, function (r) {
+      el('ccPseudo').value = '';
+      dire('ccResultat', 'Nouveau code de « ' + r.pseudo + ' » : ' + r.code + '. L’ancien ne marche plus. Donne-le à l’adhérent, qui l’entre dans « Mon carnet ».');
+    }, function (m) { dire('ccResultat', m); });
   };
 
   // Une fois par minute, et seulement si quelqu'un regarde la page.
