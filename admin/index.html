@@ -599,7 +599,7 @@
         google.script.run
           .withSuccessHandler(function (x) { finir(x && x.ok ? '' : x ? x.erreur : 'réponse vide', x && x.ok && x.validee === null); })
           .withFailureHandler(function (e) { finir(e && e.message ? e.message : 'pas de réponse du serveur'); })
-          .envoyerParticipation({ machine: m.id, unite: m.unite, distance: m.unite === 'm' ? '1000' : '1', pseudo: serie + ' ' + i, photo: photoEssai(i), envoi: hasard(32), appareil: hasard(32), code: '1234', classement: false, essai: moi.jeton });
+          .envoyerParticipation({ machine: m.id, unite: m.unite, distance: m.unite === 'm' ? '1000' : '1', pseudo: serie + ' ' + i, photo: photoEssai(i), envoi: hasard(32), appareil: hasard(32), carnet: hasard(8), classement: false, essai: moi.jeton });
       }
       el('resultatEssai').textContent = 'Envoi en cours…';
     }, function (m) { b.disabled = false; el('resultatEssai').textContent = m; });
