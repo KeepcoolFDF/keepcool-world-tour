@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keepcool World Tour</title>
-<link rel="icon" href="https://cdn.prod.website-files.com/6a0452e9ac44e77c78355af8/6a04665b2cd2c1cd99e63c0e_fav.png">
-<link rel="apple-touch-icon" href="https://cdn.prod.website-files.com/6a0452e9ac44e77c78355af8/6a04665b2cd2c1cd99e63c0e_fav.png">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14181a">
 <script src="config.js"></script>
 <script src="qr.js"></script>
 <script src="pont.js"></script>
@@ -600,13 +602,19 @@ kcPont.formulaire(function (D) {
   // ───────── Installer sur le téléphone ─────────
 
   var INSTALLE = 'kcwt-installe';
+  // Android (Chrome) propose sa propre fenêtre d'installation : on la garde pour notre bouton.
+  var installation = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installation = e; if (connu) proposerLien('garderCarnet', false); });
+  window.addEventListener('appinstalled', function () { try { localStorage.setItem(INSTALLE, '1'); } catch (e) {} ['garderMerci', 'garderCarnet'].forEach(function (id) { el(id).textContent = ''; }); });
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  var dejaAppli = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   function dejaInstalle() { try { return localStorage.getItem(INSTALLE) === '1'; } catch (e) { return false; } }
 
   /** Un bouton ne peut pas ajouter une page à l'écran d'accueil : on dit où appuyer. */
   function proposerLien(ou, meme) {
     var boite = el(ou);
     boite.textContent = '';
-    if (!connu || (dejaInstalle() && !meme)) return;
+    if (!connu || dejaAppli || (dejaInstalle() && !meme)) return;
     var b = document.createElement('div'); b.className = 'garder';
     function ajouter(balise, texte, classe) {
       var e = document.createElement(balise); e.textContent = texte; if (classe) e.className = classe;
@@ -615,8 +623,15 @@ kcPont.formulaire(function (D) {
     var apple = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
     ajouter('h2', 'Installe le World Tour sur ton téléphone');
     ajouter('p', 'Il s’ouvrira comme une appli, directement sur ton carnet.');
-    if (!android) ajouter('p', 'iPhone, dans Safari : bouton Partager (le carré avec une flèche, ou ••• puis Partager), puis « Sur l’écran d’accueil » et « Ajouter ».');
-    if (!apple) ajouter('p', 'Android, dans Chrome : menu ⋮ en haut à droite, puis « Ajouter à l’écran d’accueil » (ou « Installer »).');
+    if (installation) {
+      var i = ajouter('button', 'Installer l’appli', 'bouton principal'); i.type = 'button';
+      i.onclick = function () {
+        var e = installation; installation = null;
+        e.prompt();
+        e.userChoice.then(function (c) { if (c.outcome === 'accepted') { try { localStorage.setItem(INSTALLE, '1'); } catch (x) {} boite.textContent = ''; } });
+      };
+    } else if (!android) ajouter('p', 'iPhone, dans Safari : bouton Partager (le carré avec une flèche, ou ••• puis Partager), puis « Sur l’écran d’accueil » et « Ajouter ».');
+    if (!apple && !installation) ajouter('p', 'Android, dans Chrome : menu ⋮ en haut à droite, puis « Installer l’appli » (ou « Ajouter à l’écran d’accueil »).');
     ajouter('p', 'Page ouverte dans WhatsApp ou Instagram ? Ouvre-la d’abord dans ' + (apple ? 'Safari' : android ? 'Chrome' : 'ton navigateur') + '.', 'gris');
     var f = ajouter('button', 'C’est fait', 'bouton discret'); f.type = 'button';
     f.onclick = function () { try { localStorage.setItem(INSTALLE, '1'); } catch (e) {} boite.textContent = ''; };
