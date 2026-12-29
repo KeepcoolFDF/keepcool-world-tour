@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keepcool World Tour</title>
+<link rel="icon" href="https://cdn.prod.website-files.com/6a0452e9ac44e77c78355af8/6a04665b2cd2c1cd99e63c0e_fav.png">
+<link rel="apple-touch-icon" href="https://cdn.prod.website-files.com/6a0452e9ac44e77c78355af8/6a04665b2cd2c1cd99e63c0e_fav.png">
+<script src="config.js"></script>
+<script src="qr.js"></script>
+<script src="pont.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap">
+<style>
+  :root {
+    --accent: #70bc95; --fond: #14181a; --carte: #1e2427; --trait: #3a4448;
+    --texte: #ffffff; --gris: #a9b2b5; --erreur: #ffab9f;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--fond); color: var(--texte);
+    font: 500 17px/1.45 Montserrat, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .logo { display: block; width: 132px; height: auto; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<style>
+  main { max-width: 460px; margin: 0 auto; padding: 22px 20px 48px; }
+  .marque { display: flex; align-items: center; gap: 14px; min-height: 36px; margin-bottom: 22px; color: var(--gris); font-size: 14px; }
+  h1 { margin: 8px 0 4px; font-size: 31px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+  .intro { margin: 0 0 28px; color: var(--gris); }
+  fieldset { margin: 0 0 28px; padding: 0; border: 0; min-width: 0; }
+  legend, .titre { display: block; margin: 0 0 10px; padding: 0; font-size: 18px; font-weight: 700; }
+  .option { color: var(--gris); font-weight: 500; font-size: 15px; }
+
+  .machines { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .machines label { position: relative; display: block; }
+  .machines input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .machines span {
+    display: flex; align-items: center; height: 100%; min-height: 62px; padding: 10px 14px; line-height: 1.2;
+    background: var(--carte); border: 2px solid var(--trait); border-radius: 12px; font-weight: 700;
+  }
+  .machines input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--fond); }
+  .machines input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .champ { display: flex; align-items: center; background: var(--carte); border: 2px solid var(--trait); border-radius: 12px; }
+  .champ:focus-within { border-color: var(--accent); }
+  .champ input { flex: 1; min-width: 0; padding: 14px; background: none; border: 0; outline: 0; }
+  .champ input::placeholder { color: #7d878b; }
+  .distance input { font-size: 36px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .unite { padding-right: 16px; color: var(--gris); font-size: 20px; font-weight: 700; }
+  .aide { margin: 8px 0 0; min-height: 1.45em; color: var(--gris); font-size: 15px; }
+
+  .aide:empty { display: none; }
+
+  .bouton { display: block; width: 100%; min-height: 56px; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--trait); background: none; font-weight: 700; text-align: center; }
+  .principal { min-height: 64px; border-color: var(--accent); background: var(--accent); color: var(--fond); font-size: 18px; font-weight: 800; }
+  .principal:disabled { opacity: .55; cursor: default; }
+  .bouton + .bouton { margin-top: 10px; }
+  .discret { border-color: transparent; color: var(--gris); text-decoration: underline; min-height: 48px; }
+  .apercu img { display: block; width: 100%; max-height: 340px; object-fit: contain; background: #000; border-radius: 12px; }
+  .erreur { margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--erreur); border-radius: 12px; color: var(--erreur); font-weight: 700; }
+  .note { margin: 14px 0 0; color: var(--gris); font-size: 14px; }
+
+  @media (max-width: 359px) { #club { display: none; } }
+  #ouvrirCarnet { margin-left: auto; min-height: 44px; padding: 8px 16px; border: 2px solid var(--trait); border-radius: 22px; background: none; color: var(--texte); font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .accord { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; font-size: 16px; line-height: 1.35; cursor: pointer; }
+  .accord input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--accent); }
+  .grand { margin: 14px 0 2px; font-size: 58px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--accent); }
+  .gris { color: var(--gris); font-size: 15px; }
+  #carnet h2 { margin: 34px 0 10px; font-size: 20px; font-weight: 800; }
+  .liste { margin: 0; padding: 0; list-style: none; }
+  .liste li { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--trait); }
+  .liste li > :last-child { text-align: right; white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .liste small { display: block; color: var(--gris); font-size: 14px; font-weight: 500; }
+  .valide { color: var(--accent); } .refuse { color: var(--erreur); }
+  .succes { margin: 10px 0 0; color: var(--accent); font-weight: 700; }
+  .compte { margin: 18px 0; padding: 16px; border-radius: 16px; background: var(--accent); color: var(--fond); font-size: 24px; font-weight: 800; text-align: center; white-space: nowrap; }
+  .compte small { display: block; margin-bottom: 4px; font-size: 16px; font-weight: 700; }
+  .garder { margin: 26px 0; padding: 18px; border: 2px solid var(--accent); border-radius: 16px; }
+  .garder h2 { margin: 0 0 8px !important; font-size: 20px; font-weight: 800; }
+  .garder p { margin: 0 0 6px; font-size: 16px; line-height: 1.45; }
+  .garder .bouton { display: flex; align-items: center; justify-content: center; box-sizing: border-box; margin-top: 12px; }
+  .garder a.bouton { text-decoration: none; }
+  .garder a.bouton:not(.principal) { color: var(--texte); }
+  #carnet:focus, #merci:focus { outline: none; }
+  .merci { padding-top: 26px; }
+  .merci .km { margin: 18px 0 0; font-size: 62px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--accent); }
+  .merci .machine { margin: 6px 0 24px; color: var(--gris); }
+  .code { margin: 24px 0 28px; padding: 14px 16px; background: var(--carte); border-radius: 12px; color: var(--gris); font-size: 15px; }
+  .code b { display: block; color: var(--texte); font-size: 25px; letter-spacing: .06em; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marque" id="marque"><img class="logo" alt="Keepcool" width="1100" height="284" src="data:image/png;base64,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"><span id="club"></span><button type="button" id="ouvrirCarnet">Mon carnet</button></div>
+
+  <section id="ferme" hidden>
+    <h1>World Tour</h1>
+    <p>Aucun voyage n’est ouvert pour le moment. Demande à un coach quand part le prochain.</p>
+  </section>
+
+  <section id="bientot" hidden>
+    <h1>Bientôt le départ !</h1>
+    <p>Le tour du monde part le <b id="bientotDate"></b>, depuis Fort-de-France.</p>
+    <p class="compte" id="bientotCompte"></p>
+    <p><b>Reviens ce jour-là pour ajouter tes kilomètres.</b> Chaque kilomètre de tapis, vélo, rameur ou elliptique fera avancer le club autour du monde.</p>
+    <div class="garder">
+      <h2>En attendant, garde la page sous la main</h2>
+      <p id="bientotIphone">iPhone, dans Safari : bouton Partager (le carré avec une flèche, ou ••• puis Partager), puis « Sur l’écran d’accueil » et « Ajouter ».</p>
+      <p id="bientotAndroid">Android, dans Chrome : menu ⋮ en haut à droite, puis « Ajouter à l’écran d’accueil » (ou « Installer »).</p>
+      <p class="gris">Page ouverte dans WhatsApp ou Instagram ? Ouvre-la d’abord dans ton navigateur.</p>
+    </div>
+  </section>
+
+  <form id="formulaire" novalidate hidden>
+    <h1>Ajoute tes kilomètres</h1>
+    <p class="intro" id="intro">Chaque kilomètre validé fait avancer le club dans son tour du monde.</p>
+
+    <fieldset>
+      <legend>Ta machine</legend>
+      <div class="machines" id="machines"></div>
+    </fieldset>
+
+    <fieldset>
+      <label class="titre" for="distance">La distance affichée</label>
+      <div class="champ distance">
+        <input id="distance" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0" aria-describedby="aide">
+        <span class="unite" id="unite">km</span>
+      </div>
+      <p class="aide" id="aide" aria-live="polite"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>La photo de l’écran</legend>
+      <!-- Deux champs : « capture » ouvre l'appareil photo mais masque la galerie. -->
+      <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+      <input id="galerie" type="file" accept="image/*" hidden>
+      <div id="sansPhoto">
+        <button type="button" class="bouton" id="prendre">Prendre la photo</button>
+        <button type="button" class="bouton discret" id="choisir">Choisir dans la galerie</button>
+      </div>
+      <div class="apercu" id="apercu" hidden>
+        <img id="image" alt="Aperçu de ta photo">
+        <button type="button" class="bouton discret" id="changer">Changer la photo</button>
+      </div>
+      <p class="aide" id="etatPhoto" aria-live="polite">La distance doit être lisible. Pas besoin d’être sur la photo.</p>
+    </fieldset>
+
+    <fieldset>
+      <label class="titre" for="pseudo">Ton pseudo <span class="option">(facultatif)</span></label>
+      <div class="champ"><input id="pseudo" type="text" autocomplete="off" placeholder="Pas ton nom complet"></div>
+      <label class="accord" id="accordBloc" hidden><input id="accord" type="checkbox"> <span>J’accepte que mon pseudo apparaisse dans les classements, sur la TV de la salle.</span></label>
+    </fieldset>
+
+    <button type="button" class="bouton discret" id="dejaUnCarnet" hidden>Déjà participé ? Retrouve ton carnet avant d’envoyer</button>
+    <p class="erreur" id="erreur" role="alert" hidden></p>
+    <button type="submit" class="bouton principal" id="envoyer">ENVOYER MA PARTICIPATION</button>
+    <p class="note" id="note"></p>
+  </form>
+
+  <section class="merci" id="merci" hidden tabindex="-1">
+    <h1>Merci pour ta participation !</h1>
+    <p class="km" id="merciKm"></p>
+    <p class="machine" id="merciMachine"></p>
+    <p id="merciSuite"></p>
+    <p class="code">Ton numéro de participation <b id="merciCode"></b></p>
+    <div id="nouveauCarnet" hidden>
+      <p class="code">Le code de ton carnet de voyage <b id="merciCarnet"></b></p>
+      <p class="gris" style="margin:-16px 0 24px">Fais une capture d’écran : ce code te rendra tes kilomètres si tu changes de téléphone ou s’il l’oublie.</p>
+      <button type="button" class="bouton discret" id="avaisCarnet">J’avais déjà un carnet</button>
+    </div>
+    <div id="garderMerci"></div>
+    <button type="button" class="bouton" id="voirCarnet">Voir mon carnet</button>
+    <button type="button" class="bouton" id="encore">Ajouter une autre distance</button>
+  </section>
+
+  <section id="carnet" hidden tabindex="-1">
+    <h1>Mon carnet de voyage</h1>
+
+    <form id="formCode" hidden>
+      <p class="gris">Ton carnet se crée tout seul à ta première participation. Tu en as déjà un ? Entre son code.</p>
+      <div class="champ"><input id="code" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="K7MP-4XQR" aria-label="Code du carnet"></div>
+      <p class="erreur" id="erreurCode" role="alert" style="margin-top:14px" hidden></p>
+      <button class="bouton principal" id="validerCode" style="margin-top:14px">Ouvrir mon carnet</button>
+    </form>
+
+    <p class="gris" id="chargement" hidden>Ouverture de ton carnet…</p>
+
+    <div id="pages" hidden>
+      <div id="garderCarnet"></div>
+      <p class="grand" id="cKm"></p>
+      <p class="gris" id="cPart"></p>
+      <p id="cAttente"></p>
+      <button type="button" class="bouton principal" id="ajouter">Ajouter des kilomètres</button>
+      <div id="cMoisBloc"><h2>Mois par mois</h2><ul class="liste" id="cMois"></ul></div>
+      <div id="cMachinesBloc"><h2>Par machine</h2><ul class="liste" id="cMachines"></ul></div>
+      <div id="cPlacesBloc"><h2>Ma place ce mois-ci</h2><ul class="liste" id="cPlaces"></ul></div>
+      <div id="cPlacesDepartBloc"><h2>Ma place depuis le départ</h2><ul class="liste" id="cPlacesDepart"></ul></div>
+      <div id="cEtapesBloc"><h2>Les étapes franchies avec moi</h2><ul class="liste" id="cEtapes"></ul></div>
+      <h2>Mes participations</h2>
+      <ul class="liste" id="cHistorique"></ul>
+
+      <h2>Mon pseudo</h2>
+      <form id="formReglages">
+        <div class="champ"><input id="cPseudo" type="text" autocomplete="off" aria-label="Mon pseudo" placeholder="Pas ton nom complet"></div>
+        <label class="accord" id="cAccordBloc"><input id="cAccord" type="checkbox"> <span>Afficher mon pseudo dans les classements, sur la TV de la salle.</span></label>
+        <p class="gris" id="cMasque" hidden>Un coach a retiré ton pseudo de la TV. Parles-en avec lui.</p>
+        <p class="erreur" id="erreurReglages" role="alert" style="margin-top:14px" hidden></p>
+        <button class="bouton" id="enregistrer" style="margin-top:14px">Enregistrer</button>
+        <p class="succes" id="enregistre" role="status" hidden>C’est enregistré.</p>
+      </form>
+
+      <p class="code">Code du carnet <b id="cCode"></b></p>
+      <button type="button" class="bouton" id="revoirLien">Garder mon lien</button>
+      <button type="button" class="bouton discret" id="autreCarnet">Ouvrir un autre carnet</button>
+    </div>
+    <button type="button" class="bouton" id="retour" style="margin-top:24px">Ajouter des kilomètres</button>
+  </section>
+</main>
+
+<script>
+function kcHorsLigne(m) {
+  var p = document.createElement('p');
+  p.style.cssText = 'max-width:460px;margin:40px auto;padding:20px;font:600 17px/1.5 Montserrat,Arial,sans-serif;color:#fff;background:#1e2427;border-radius:14px';
+  p.textContent = kcPont.configure ? (m || 'Connexion impossible pour le moment. Vérifie ta connexion Internet, puis recharge la page.')
+    : 'Le site n’est pas encore relié à Supabase : remplis config.js (voir le mode d’emploi).';
+  document.body.appendChild(p);
+}
+</script>
+<script>
+kcPont.formulaire(function (D) {
+  'use strict';
+
+  // ───────── Avant le départ ─────────
+  //
+  // Minuit en Martinique (UTC−4) le jour du départ. Passé cette heure, la page
+  // se recharge et montre le formulaire.
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var DEPART_MS = /^\d{4}-\d{2}-\d{2}$/.test(D.depart || '') ? Date.UTC(+D.depart.slice(0, 4), +D.depart.slice(5, 7) - 1, +D.depart.slice(8, 10)) + 4 * 3600000 : 0;
+  function avantDepart() { return !!D.avantDepart && DEPART_MS > new Date().getTime(); }
+  function vueAccueil() { return !D.ouvert ? 'ferme' : avantDepart() ? 'bientot' : 'formulaire'; }
+  function preparerBientot() {
+    if (!avantDepart()) return;
+    var j = +D.depart.slice(8, 10);
+    document.getElementById('bientotDate').textContent = (j === 1 ? '1er' : j) + ' ' + MOIS[+D.depart.slice(5, 7) - 1] + ' ' + D.depart.slice(0, 4);
+    var apple = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
+    if (apple) document.getElementById('bientotAndroid').hidden = true;
+    if (android) document.getElementById('bientotIphone').hidden = true;
+    (function battre() {
+      var reste = Math.floor((DEPART_MS - new Date().getTime()) / 1000);
+      if (reste <= 0) { location.reload(); return; }
+      var jj = Math.floor(reste / 86400), h = Math.floor(reste % 86400 / 3600), m = Math.floor(reste % 3600 / 60), s = reste % 60;
+      document.getElementById('bientotCompte').innerHTML = '<small>Départ dans</small>' + (jj ? jj + ' j ' : '') + h + ' h ' + (m < 10 ? '0' : '') + m + ' min ' + (s < 10 ? '0' : '') + s + ' s';
+      setTimeout(battre, 1000);
+    })();
+  }
+  preparerBientot();
+  var CODE_DU_LIEN = kcPont.codeDuLien();
+  var COTE_MAX = 1400;             // assez pour lire l'écran d'une machine
+  var POIDS_VISE = 350 * 1024;
+
+  function el(id) { return document.getElementById(id); }
+  function montrer(id, oui) { el(id).hidden = !oui; }
+  function nombreFr(n) { return String(n).replace('.', ','); }
+
+  /** 32 caractères au hasard. */
+  function nouveauJeton() {
+    var octets = new Uint8Array(16), texte = '';
+    window.crypto.getRandomValues(octets);
+    for (var i = 0; i < octets.length; i++) texte += ('0' + octets[i].toString(16)).slice(-2);
+    return texte;
+  }
+  // La navigation privée peut interdire la mémoire locale : on s'en passe.
+  function jetonAppareil() {
+    var j = null;
+    try { j = localStorage.getItem('kcwt-appareil'); } catch (e) {}
+    if (!/^[a-f0-9]{32}$/.test(j || '')) {
+      j = nouveauJeton();
+      try { localStorage.setItem('kcwt-appareil', j); } catch (e) {}
+    }
+    return j;
+  }
+
+  // ───────── Code du carnet ─────────
+
+  var ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  function nettoyerCode(c) { return String(c || '').toUpperCase().replace(/[\s-]/g, ''); }
+  function ecrireCode(c) { return c.slice(0, 4) + '-' + c.slice(4); }
+  function nouveauCode() {
+    var code = '', octets = new Uint8Array(1);
+    while (code.length < 8) {
+      window.crypto.getRandomValues(octets);
+      if (octets[0] < 248) code += ALPHABET.charAt(octets[0] % 31); // 248 = 8 × 31 : pas de lettre favorisée
+    }
+    return code;
+  }
+  function retenir(c) {
+    try {
+      if (c) localStorage.setItem('kcwt-carnet', JSON.stringify(c)); else localStorage.removeItem('kcwt-carnet');
+    } catch (e) {}
+  }
+  /** { code, pseudo, classement } : confirmé par le serveur au moins une fois. */
+  var connu = null;
+  try { connu = JSON.parse(localStorage.getItem('kcwt-carnet')); } catch (e) {}
+  if (connu && !/^[A-Z2-9]{8}$/.test(connu.code || '')) connu = null;
+  if (CODE_DU_LIEN && (!connu || connu.code !== CODE_DU_LIEN)) connu = { code: CODE_DU_LIEN, pseudo: '', classement: false };
+  // Préparé d'avance : si la réponse du premier envoi se perd, le code reste bon.
+  var enreserve = nouveauCode();
+  var envoye = false;  // une participation vient de partir, le formulaire est à vider
+  var aReunir = '';    // carnet créé en double, à verser dans celui dont on donne le code
+
+  var appareil = jetonAppareil();
+  // Le même jeton sert tant que l'envoi n'a pas réussi : réessayer après une
+  // coupure ne crée jamais deux participations.
+  var envoi = nouveauJeton();
+  var photo = null, enCours = false, lecture = 0;
+
+  // ───────── Mise en place ─────────
+
+  document.documentElement.style.setProperty('--accent', D.accent);
+  if (D.logo) document.querySelector('.logo').src = D.logo;
+  if (D.prochaine) {
+    el('intro').textContent = 'Prochaine étape : ' + D.prochaine.nom + '. Encore ' + nombreFr(D.prochaine.reste) + ' km à parcourir ensemble.';
+  }
+  // Le logo dit déjà « Keepcool » : on n'écrit que la ville.
+  el('club').textContent = D.club.replace(/^keepcool\s+/i, '');
+  el('note').textContent = 'Seuls les coachs voient ta photo. Elle est supprimée ' + D.conservation + ' jours après leur décision.';
+  D.machines.forEach(function (m) {
+    var label = document.createElement('label'), radio = document.createElement('input'), nom = document.createElement('span');
+    radio.type = 'radio'; radio.name = 'machine'; radio.value = m.id;
+    radio.onchange = function () { actualiserAide(); signaler(''); };
+    nom.textContent = m.nom;
+    label.appendChild(radio); label.appendChild(nom);
+    el('machines').appendChild(label);
+  });
+  el('pseudo').maxLength = el('cPseudo').maxLength = D.pseudoMax;
+  if (connu) { el('pseudo').value = connu.pseudo || ''; el('accord').checked = !!connu.classement; }
+  function actualiserAccord() { montrer('accordBloc', D.classement && !!el('pseudo').value.trim()); }
+  el('pseudo').oninput = actualiserAccord;
+  actualiserAccord();
+  montrer(vueAccueil(), true);
+  montrer('dejaUnCarnet', !connu);
+
+  function machineChoisie() {
+    var radio = document.querySelector('input[name=machine]:checked');
+    return radio ? D.machines.filter(function (m) { return m.id === radio.value; })[0] : null;
+  }
+
+  // ───────── Distance ─────────
+
+  function lireDistance() {
+    var brut = el('distance').value.replace(/\s/g, '').replace(',', '.');
+    return /^\d{1,6}(\.\d{1,3})?$/.test(brut) ? Number(brut) : null;
+  }
+  function enKm(distance, machine) {
+    return Math.round(distance * (machine.unite === 'm' ? 0.001 : 1) * 1000) / 1000;
+  }
+  function actualiserAide() {
+    var m = machineChoisie(), d = lireDistance(), texte = '';
+    el('unite').textContent = m && m.unite === 'm' ? 'mètres' : 'km';
+    if (m && m.unite === 'm') texte = d ? 'Soit ' + nombreFr(enKm(d, m)) + ' km' : 'En mètres, comme sur l’écran de la machine';
+    el('aide').textContent = texte;
+  }
+  el('distance').oninput = function () { actualiserAide(); signaler(''); };
+
+  // ───────── Photo ─────────
+
+  el('prendre').onclick = function () { el('camera').click(); };
+  el('choisir').onclick = function () { el('galerie').click(); };
+  el('changer').onclick = function () { poserPhoto(null); };
+  el('camera').onchange = el('galerie').onchange = function () {
+    var fichier = this.files && this.files[0];
+    this.value = ''; // permet de reprendre le même fichier
+    if (fichier) preparer(fichier);
+  };
+
+  function poserPhoto(url) {
+    photo = url;
+    if (url) el('image').src = url; else el('image').removeAttribute('src');
+    montrer('apercu', !!url);
+    montrer('sansPhoto', !url);
+    el('etatPhoto').textContent = url ? 'La distance est bien lisible ? C’est parfait.'
+      : 'La distance doit être lisible. Pas besoin d’être sur la photo.';
+  }
+
+  /**
+   * Redessine la photo en JPEG réduit. Au passage, la position GPS et les
+   * autres informations cachées du fichier d'origine disparaissent.
+   */
+  function preparer(fichier) {
+    var moi = ++lecture;
+    var adresse = URL.createObjectURL(fichier), img = new Image();
+    signaler('');
+    el('etatPhoto').textContent = 'Préparation de la photo…';
+    img.onload = function () {
+      URL.revokeObjectURL(adresse);
+      if (moi !== lecture) return;
+      var echelle = Math.min(1, COTE_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+      var toile = document.createElement('canvas');
+      toile.width = Math.max(1, Math.round(img.naturalWidth * echelle));
+      toile.height = Math.max(1, Math.round(img.naturalHeight * echelle));
+      var c = toile.getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, toile.width, toile.height);
+      c.drawImage(img, 0, 0, toile.width, toile.height);
+      var url, qualite = 0.82;
+      do { url = toile.toDataURL('image/jpeg', qualite); qualite -= 0.14; }
+      while (url.length * 0.75 > POIDS_VISE && qualite > 0.3);
+      if (url.indexOf('data:image/jpeg') !== 0) { echecPhoto(); return; }
+      poserPhoto(url);
+    };
+    img.onerror = function () { URL.revokeObjectURL(adresse); if (moi === lecture) echecPhoto(); };
+    img.src = adresse;
+  }
+  function echecPhoto() {
+    poserPhoto(null);
+    signaler('Cette photo ne s’ouvre pas sur ton téléphone. Prends-en une nouvelle avec « Prendre la photo ».');
+  }
+
+  // ───────── Envoi ─────────
+
+  function signaler(message) {
+    el('erreur').textContent = message;
+    montrer('erreur', !!message);
+    if (message) el('erreur').scrollIntoView({ block: 'center' });
+  }
+  function occuper(oui) {
+    enCours = oui;
+    el('envoyer').disabled = oui;
+    el('envoyer').textContent = oui ? 'Envoi en cours…' : 'ENVOYER MA PARTICIPATION';
+  }
+  /** Le serveur revérifie tout : ceci évite seulement un aller-retour. */
+  function premierProbleme(m, d) {
+    if (!m) return 'Choisis une machine.';
+    if (!d) return 'Indique la distance en chiffres, par exemple 2,5.';
+    if (enKm(d, m) < D.min) return 'Distance trop petite : ' + nombreFr(D.min) + ' km minimum.';
+    if (enKm(d, m) > m.max) return 'Distance trop grande pour « ' + m.nom + ' » : ' + nombreFr(m.max) + ' km maximum.';
+    if (!photo) return 'Ajoute une photo de l’écran de la machine.';
+    return '';
+  }
+
+  el('formulaire').onsubmit = function (evenement) {
+    evenement.preventDefault();
+    if (enCours) return;
+    var m = machineChoisie(), probleme = premierProbleme(m, lireDistance());
+    signaler(probleme);
+    if (probleme) return;
+    occuper(true);
+    var codeEnvoye = connu ? connu.code : enreserve, pseudo = el('pseudo').value.trim(), accord = D.classement && !!pseudo && el('accord').checked;
+    google.script.run
+      .withSuccessHandler(function (r) {
+        occuper(false);
+        if (!r || !r.ok) { signaler(r && r.erreur ? r.erreur : 'L’envoi a échoué. Réessaie.'); return; }
+        envoye = true;
+        montrer('nouveauCarnet', !connu);
+        el('merciCarnet').textContent = ecrireCode(codeEnvoye);
+        connu = { code: codeEnvoye, pseudo: pseudo, classement: accord };
+        retenir(connu);
+        el('merciKm').textContent = nombreFr(r.km) + ' km';
+        el('merciMachine').textContent = r.machine;
+        el('merciCode').textContent = r.id;
+        el('merciSuite').textContent = r.validee ? 'Tes kilomètres sont déjà comptés. Un coach vérifiera la photo.' : r.validee === null ? 'Ta participation est bien reçue. Elle apparaîtra dans ton carnet d’ici une minute.' : 'Ta distance est en attente de validation par un coach.';
+        proposerLien('garderMerci', false);
+        montrer('formulaire', false); montrer('merci', true);
+        window.scrollTo(0, 0);
+        el('merci').focus();
+      })
+      .withFailureHandler(function () {
+        occuper(false);
+        signaler('Pas de connexion avec le serveur. Vérifie ta 4G et appuie de nouveau : ta participation ne sera comptée qu’une fois.');
+      })
+      .envoyerParticipation({
+        machine: m.id, unite: m.unite, distance: el('distance').value, pseudo: el('pseudo').value,
+        photo: photo.slice(photo.indexOf(',') + 1), envoi: envoi, appareil: appareil,
+        carnet: codeEnvoye, classement: accord
+      });
+  };
+
+  el('encore').onclick = function () {
+    envoye = false;
+    envoi = nouveauJeton();
+    el('distance').value = '';
+    var radio = document.querySelector('input[name=machine]:checked');
+    if (radio) radio.checked = false;
+    poserPhoto(null); actualiserAide(); signaler('');
+    actualiserAccord();
+    afficherVue('formulaire');
+  };
+
+  // ───────── Mon carnet ─────────
+
+  function afficherVue(nom) {
+    ['formulaire', 'merci', 'carnet', 'ferme', 'bientot'].forEach(function (v) { montrer(v, v === (nom === 'formulaire' ? vueAccueil() : nom)); });
+    montrer('ouvrirCarnet', nom !== 'carnet');
+    montrer('dejaUnCarnet', !connu);
+    window.scrollTo(0, 0);
+  }
+  function dire(id, texte) { el(id).textContent = texte; montrer(id, !!texte); }
+
+  function demanderCarnet(demande, succes, echec) {
+    google.script.run
+      .withSuccessHandler(function (r) { if (r && r.ok) succes(r.carnet); else echec(r ? r.erreur : 'Réessaie dans un instant.', !!(r && r.introuvable)); })
+      .withFailureHandler(function () { echec('Pas de connexion avec le serveur. Vérifie ta 4G et réessaie.', false); })
+      .monCarnet(demande);
+  }
+  function demanderCode(message) {
+    montrer('chargement', false); montrer('pages', false); montrer('formCode', true);
+    dire('erreurCode', message || '');
+  }
+  function ouvrirCarnet() {
+    if (enCours) return;
+    aReunir = '';
+    afficherVue('carnet');
+    el('carnet').focus();
+    if (!connu) { demanderCode(''); return; }
+    montrer('formCode', false); montrer('pages', false); montrer('chargement', true);
+    demanderCarnet({ action: 'ouvrir', code: connu.code }, function (c) { remplir(connu.code, c); }, function (m, introuvable) {
+      if (introuvable) { connu = null; retenir(null); }
+      demanderCode(m);
+      if (connu) el('code').value = ecrireCode(connu.code);
+    });
+  }
+  el('ouvrirCarnet').onclick = el('voirCarnet').onclick = ouvrirCarnet;
+  el('ajouter').onclick = el('retour').onclick = function () {
+    if (!envoye) { afficherVue('formulaire'); return; } // une saisie en cours reste en place
+    el('encore').onclick(); // une participation vient de partir : formulaire vierge
+  };
+  el('dejaUnCarnet').onclick = ouvrirCarnet;
+  el('avaisCarnet').onclick = function () {
+    aReunir = connu.code;
+    el('code').value = '';
+    afficherVue('carnet'); demanderCode('');
+  };
+  el('autreCarnet').onclick = function () { aReunir = ''; el('code').value = ''; demanderCode(''); window.scrollTo(0, 0); };
+
+  el('formCode').onsubmit = function (e) {
+    e.preventDefault();
+    if (el('validerCode').disabled) return;
+    var code = nettoyerCode(el('code').value);
+    el('validerCode').disabled = true; dire('erreurCode', '');
+    demanderCarnet(aReunir ? { action: 'reunir', code: code, autre: aReunir } : { action: 'ouvrir', code: code }, function (c) {
+      el('validerCode').disabled = false; aReunir = '';
+      montrer('nouveauCarnet', false);
+      remplir(code, c);
+    }, function (m) { el('validerCode').disabled = false; dire('erreurCode', m); });
+  };
+
+  function ligne(liste, gauche, petit, droite, classe) {
+    var li = document.createElement('li'), g = document.createElement('div'), d = document.createElement('div');
+    g.textContent = gauche;
+    if (petit) { var s = document.createElement('small'); s.textContent = petit; g.appendChild(s); }
+    d.textContent = droite; if (classe) d.className = classe;
+    li.appendChild(g); li.appendChild(d); el(liste).appendChild(li);
+  }
+  function dateFr(d) { return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); }
+
+  function remplir(code, c) {
+    connu = { code: code, pseudo: c.pseudo, classement: c.classement };
+    retenir(connu);
+    el('pseudo').value = c.pseudo; el('accord').checked = c.classement; actualiserAccord();
+    montrer('chargement', false); montrer('formCode', false); montrer('pages', true);
+
+    el('cKm').textContent = nombreFr(c.km) + ' km';
+    el('cPart').textContent = c.km ? 'depuis le ' + dateFr(c.depart) + ', soit ' + nombreFr(c.part) + ' % des kilomètres du club' : 'Tes premiers kilomètres apparaîtront ici dès qu’un coach les aura validés.';
+    el('cAttente').textContent = c.enAttente ? (c.enAttente > 1 ? c.enAttente + ' participations attendent' : 'Une participation attend') + ' la validation d’un coach.' : '';
+    ['cMachines', 'cMois', 'cPlaces', 'cPlacesDepart', 'cEtapes', 'cHistorique'].forEach(function (id) { el(id).textContent = ''; });
+    c.machines.forEach(function (m) { ligne('cMachines', m.nom, '', nombreFr(m.km) + ' km'); });
+    c.mois.forEach(function (m) { ligne('cMois', m.nom.charAt(0).toUpperCase() + m.nom.slice(1), m.seances + (m.seances > 1 ? ' participations' : ' participation'), nombreFr(m.km) + ' km'); });
+    [['cPlaces', c.places], ['cPlacesDepart', c.placesDepart]].forEach(function (x) { x[1].forEach(function (p) { ligne(x[0], p.machine, 'sur ' + p.sur + (p.sur > 1 ? ' participants' : ' participant'), p.rang === 1 ? '1er' : p.rang + 'e'); }); });
+    c.etapes.forEach(function (e) { ligne('cEtapes', e.nom, e.pays, dateFr(e.date)); });
+    c.historique.forEach(function (p) {
+      var mots = { 'EN_ATTENTE': ['En attente', ''], 'VALIDÉ': ['Validée', 'valide'], 'REFUSÉ': ['Refusée', 'refuse'], 'ANNULÉ': ['Annulée', 'refuse'] }[p.statut] || [p.statut, ''];
+      ligne('cHistorique', nombreFr(p.km) + ' km, ' + p.machine, dateFr(p.date) + ', ' + p.id + (p.motif ? '. Motif : ' + p.motif : ''), mots[0], mots[1]);
+    });
+    montrer('cMachinesBloc', c.machines.length > 0); montrer('cMoisBloc', c.mois.length > 0); montrer('cPlacesBloc', c.places.length > 0);
+    // Le premier mois, les deux places sont les mêmes.
+    montrer('cPlacesDepartBloc', c.placesDepart.length > 0 && c.mois.length > 0 && c.depart.slice(0, 7) !== c.aujourdhui.slice(0, 7)); montrer('cEtapesBloc', c.etapes.length > 0);
+
+    el('cPseudo').value = c.pseudo; el('cAccord').checked = c.classement;
+    montrer('cAccordBloc', D.classement && !c.masque); montrer('cMasque', D.classement && c.masque);
+    dire('erreurReglages', '');
+    el('cCode').textContent = ecrireCode(code);
+    montrer('revoirLien', !!D.adresse); proposerLien('garderCarnet', false);
+  }
+
+  el('formReglages').onsubmit = function (e) {
+    e.preventDefault();
+    if (el('enregistrer').disabled) return;
+    el('enregistrer').disabled = true; dire('erreurReglages', ''); montrer('enregistre', false);
+    demanderCarnet({ action: 'regler', code: connu.code, pseudo: el('cPseudo').value, classement: el('cAccord').checked }, function (c) {
+      el('enregistrer').disabled = false;
+      remplir(connu.code, c);
+      montrer('enregistre', true);
+    }, function (m) { el('enregistrer').disabled = false; dire('erreurReglages', m); });
+  };
+
+  // ───────── Garder son lien ─────────
+
+  var LIEN_GARDE = 'kcwt-lien';
+  function lienGarde() { try { return localStorage.getItem(LIEN_GARDE) === connu.code; } catch (e) { return false; } }
+
+  /**
+   * Un bouton ne peut pas ajouter une page aux favoris : le téléphone ne le
+   * permet pas. On amène donc l'adhérent sur SA page, celle dont l'adresse
+   * contient son code, et on lui dit où appuyer.
+   */
+  function proposerLien(ou, meme) {
+    var boite = el(ou);
+    boite.textContent = '';
+    if (!D.adresse || !connu || (lienGarde() && !meme)) return;
+    var lien = D.adresse + '?c=' + connu.code, surSaPage = connu.code === CODE_DU_LIEN;
+    var b = document.createElement('div'); b.className = 'garder';
+    function ajouter(balise, texte, classe) {
+      var e = document.createElement(balise); e.textContent = texte; if (classe) e.className = classe;
+      b.appendChild(e); return e;
+    }
+    ajouter('h2', 'Installe le World Tour sur ton téléphone');
+    if (surSaPage) {
+      var apple = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
+      ajouter('p', 'Cette page est la tienne. Crée un raccourci sur ton écran d’accueil : il s’ouvrira comme une appli, directement sur ton carnet.');
+      if (!android) ajouter('p', 'iPhone, dans Safari : bouton Partager (le carré avec une flèche, ou ••• puis Partager), puis « Sur l’écran d’accueil » et « Ajouter ».');
+      if (!apple) ajouter('p', 'Android, dans Chrome : menu ⋮ en haut à droite, puis « Ajouter à l’écran d’accueil » (ou « Installer »).');
+      ajouter('p', 'Page ouverte dans WhatsApp ou Instagram ? Ouvre-la d’abord dans ' + (apple ? 'Safari' : android ? 'Chrome' : 'ton navigateur') + '.', 'gris');
+    } else {
+      ajouter('p', 'Ton lien personnel te ramène à ton carnet, sur n’importe quel téléphone. Ouvre ta page, puis crée un raccourci sur ton écran d’accueil.');
+      var a = ajouter('a', 'Ouvrir ma page', 'bouton principal'); a.href = lien; a.target = '_top';
+    }
+    var w = ajouter('a', 'Me l’envoyer par WhatsApp', 'bouton'); w.target = '_blank'; w.rel = 'noopener';
+    w.href = 'https://wa.me/?text=' + encodeURIComponent('Mon carnet Keepcool World Tour : ' + lien);
+    var c = ajouter('button', 'Copier le lien', 'bouton'); c.type = 'button';
+    c.onclick = function () { c.textContent = copier(lien) ? 'Lien copié' : lien; };
+    ajouter('p', 'Garde-le pour toi : il ouvre ton carnet.', 'gris').style.marginTop = '14px';
+    var f = ajouter('button', 'C’est fait', 'bouton discret'); f.type = 'button';
+    f.onclick = function () { try { localStorage.setItem(LIEN_GARDE, connu.code); } catch (e) {} boite.textContent = ''; };
+    boite.appendChild(b);
+  }
+  el('revoirLien').onclick = function () { proposerLien('garderCarnet', true); window.scrollTo(0, 0); };
+
+  function copier(texte) {
+    var champ = document.createElement('textarea'), ok = false;
+    champ.value = texte; champ.style.position = 'fixed'; champ.style.opacity = '0';
+    document.body.appendChild(champ); champ.select();
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    champ.remove();
+    return ok;
+  }
+  if (CODE_DU_LIEN) ouvrirCarnet();
+  actualiserAide();
+}, function () { kcHorsLigne(); });
+</script>
+</body>
+</html>
