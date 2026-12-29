@@ -64,8 +64,13 @@
   #filTexte .sep { display: inline-block; width: 10px; height: 10px; margin: 0 34px 4px; border-radius: 50%; background: #3a4448; }
   #filTexte .vide { color: #b9c3c6; }
 
-  #classement { position: absolute; left: 0; top: 0; width: 1400px; height: 890px; background: #10171a; opacity: 0; -webkit-transition: opacity .9s; transition: opacity .9s; }
+  /* Voilé, pas opaque : la carte du monde et le parcours restent en filigrane derrière les noms. */
+  #classement { position: absolute; left: 0; top: 0; width: 1400px; height: 890px; background: #10171a;
+    background: -webkit-linear-gradient(top, rgba(16, 23, 26, .95) 0, rgba(16, 23, 26, .8) 30%, rgba(16, 23, 26, .74) 100%);
+    background: linear-gradient(to bottom, rgba(16, 23, 26, .95) 0, rgba(16, 23, 26, .8) 30%, rgba(16, 23, 26, .74) 100%); opacity: 0; -webkit-transition: opacity .9s; transition: opacity .9s; }
   #classement.visible { opacity: 1; }
+  /* Sous les classements, la carte seule : ni noms de villes ni titre qui se mêleraient aux pseudos. */
+  body.podiums .nom, body.podiums #titre { visibility: hidden; }
   #classement h2 { position: absolute; left: 56px; top: 44px; margin: 0; font-size: 60px; line-height: 1; font-weight: 800; letter-spacing: -2px; }
   .podium { position: absolute; width: 608px; }
   .podium h3 { margin: 0 0 8px; font-size: 34px; line-height: 1.2; font-weight: 800; color: #70bc95; }
@@ -74,6 +79,9 @@
   .rang b { position: absolute; left: 48px; top: 0; width: 370px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
   .rang i { position: absolute; right: 0; top: 0; font-style: normal; font-weight: 800; }
   .rang.un b, .rang.un i { font-weight: 800; color: #fff; font-size: 37px; }
+  /* Médailles des trois premiers. */
+  .rang.medaille span { top: 9px; width: 34px; height: 34px; border-radius: 50%; line-height: 34px; text-align: center; font-size: 21px; font-weight: 800; color: #10171a; }
+  .rang.or span { background: #e3b94f; } .rang.argent span { background: #c4ccd0; } .rang.bronze span { background: #c98b5b; }
   #classement .sous { position: absolute; left: 56px; top: 114px; font-size: 27px; font-weight: 700; color: #b9c3c6; white-space: nowrap; }
   .page { position: absolute; left: 0; top: 0; width: 1400px; height: 890px; -webkit-animation: entree .7s; animation: entree .7s; }
   @-webkit-keyframes entree { 0% { opacity: 0; -webkit-transform: translateX(40px); } 100% { opacity: 1; -webkit-transform: none; } }
@@ -99,7 +107,9 @@
   #qr p { margin: 0; padding: 40px; font-size: 28px; font-weight: 700; }
 
   #liaison { position: absolute; right: 48px; top: 14px; font-size: 20px; line-height: 24px; font-weight: 700; color: #b9c3c6; text-align: right; }
-  #liaison i { display: inline-block; width: 14px; height: 14px; margin-left: 8px; border-radius: 50%; background: #70bc95; }
+  /* Le témoin n'apparaît qu'en cas de coupure. */
+  #liaison i { display: none; width: 14px; height: 14px; margin-left: 8px; border-radius: 50%; background: #70bc95; }
+  #liaison.coupe i { display: inline-block; }
   #liaison.coupe i { background: #f2c14e; }
 
   #postale { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; visibility: hidden; opacity: 0; background: #0a0d0e; background: rgba(10, 13, 14, .88); -webkit-transition: opacity .6s, visibility 0s .6s; transition: opacity .6s, visibility 0s .6s; }
@@ -444,7 +454,13 @@ var KC_TERRES = [
     var podiums = nom === 'classement' || nom === 'general' || nom === 'participants';
     if (nom === 'classement' || nom === 'general') dessinerClassement(etat.classement, nom);
     el('classement').className = podiums ? 'visible' : '';
-    if (podiums) return;
+    document.body.className = podiums ? 'podiums' : '';
+    if (podiums) {
+      // En fond des classements : le monde entier, avec tout le chemin parcouru.
+      bouger(vues.monde.boite, 'scale(1)'); bouger(vues.troncon.boite, 'scale(.2)');
+      vues.monde.boite.className = 'vue visible'; vues.troncon.boite.className = 'vue';
+      return;
+    }
     var ou = vues.monde.ou || { x: CX, y: CY }, m = vues.monde.boite, t = vues.troncon.boite, versTroncon = nom === 'troncon';
     m.style.webkitTransformOrigin = m.style.transformOrigin = ou.x + 'px ' + ou.y + 'px';
     t.style.webkitTransformOrigin = t.style.transformOrigin = ou.x + 'px ' + ou.y + 'px';
@@ -601,7 +617,7 @@ var KC_TERRES = [
       p.style.top = (i < 2 ? 148 : 518) + 'px';
       creer('', p, 'h3').textContent = m.nom;
       for (var k = 0; k < m.lignes.length; k++) {
-        var r = creer('rang' + (k ? '' : ' un'), p);
+        var r = creer('rang' + (k ? '' : ' un') + (k < 3 ? ' medaille ' + ['or', 'argent', 'bronze'][k] : ''), p);
         creer('', r, 'span').textContent = k + 1;
         creer('', r, 'b').textContent = m.lignes[k].pseudo;
         creer('', r, 'i').textContent = court(m.lignes[k].km) + ' km';
