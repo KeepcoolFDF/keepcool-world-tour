@@ -5,7 +5,7 @@
  * la dernière page vue reste lisible. Les échanges avec Supabase ne sont
  * jamais gardés.
  */
-var CACHE = 'kcwt-v1';
+var CACHE = 'kcwt-v2';
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
