@@ -89,7 +89,7 @@
   .garder .bouton { display: flex; align-items: center; justify-content: center; box-sizing: border-box; margin-top: 12px; }
   .garder a.bouton { text-decoration: none; }
   .garder a.bouton:not(.principal) { color: var(--texte); }
-  #carnet:focus, #merci:focus, #tuto:focus { outline: none; }
+  #carnet:focus, #merci:focus { outline: none; }
   .merci { padding-top: 26px; }
   .merci .km { margin: 18px 0 0; font-size: 62px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--accent); }
   .merci .machine { margin: 6px 0 24px; color: var(--gris); }
@@ -102,14 +102,32 @@
   #ouvrirTuto { flex: none; width: 44px; height: 44px; padding: 0; border: 2px solid var(--trait); border-radius: 50%; background: none; color: var(--texte); font-size: 19px; font-weight: 800; }
   #ouvrirCarnet + #ouvrirTuto { margin-left: 8px; }
   #ouvrirCarnet[hidden] + #ouvrirTuto { margin-left: auto; }
-  .etapes { margin: 18px 0 26px; padding: 0; list-style: none; counter-reset: e; }
-  .etapes li { position: relative; margin: 0 0 12px; padding: 16px 16px 16px 66px; background: var(--carte); border-radius: 14px; }
-  .etapes li::before { counter-increment: e; content: counter(e); position: absolute; left: 16px; top: 16px; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--fond); font-weight: 800; font-size: 18px; line-height: 36px; text-align: center; }
-  .etapes b { display: block; margin-bottom: 4px; font-size: 18px; }
-  .etapes span { color: var(--gris); font-size: 15px; line-height: 1.45; }
   .bravo { margin: 0 0 18px; padding: 14px 16px; border: 2px solid var(--accent); border-radius: 12px; font-weight: 700; }
   .ligneTuto { margin: -18px 0 26px; }
   .ligneTuto .lien { margin-left: 0; }
+
+  /* Tuto : fenêtre qui s'ouvre par-dessus la page, une page à la fois */
+  .tuto-fond { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 9, 10, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .tuto-fond[hidden] { display: none; }
+  .tuto-boite { position: relative; width: 100%; max-width: 420px; max-height: 100%; overflow: auto; padding: 26px 22px 22px; background: var(--fond); border: 2px solid var(--trait); border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.5); animation: tutoPop .32s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes tutoPop { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
+  .tuto-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--gris); font-size: 28px; line-height: 1; }
+  .tuto-piste { overflow: hidden; touch-action: pan-y; }
+  .tuto-rail { display: flex; transition: transform .38s cubic-bezier(.3,.8,.3,1); }
+  .tuto-page { flex: 0 0 100%; box-sizing: border-box; padding: 4px 6px 0; text-align: center; }
+  .tuto-image { width: 116px; height: 116px; margin: 6px auto 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.25), transparent 60%), var(--accent); font-size: 58px; line-height: 116px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .tuto-etape { margin: 0 0 6px; color: var(--accent); font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .tuto-page h2 { margin: 0 0 10px; font-size: 25px; line-height: 1.15; font-weight: 800; }
+  .tuto-page p { margin: 0; color: var(--gris); font-size: 16px; line-height: 1.5; }
+  .tuto-page p b { color: var(--texte); }
+  .tuto-points { display: flex; justify-content: center; gap: 8px; margin: 22px 0 18px; }
+  .tuto-points button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 5px; background: var(--trait); transition: width .25s, background .25s; }
+  .tuto-points button.actif { width: 28px; background: var(--accent); }
+  .tuto-nav { display: flex; gap: 10px; }
+  .tuto-nav .bouton { flex: 1; margin: 0 !important; }
+  .tuto-nav .bouton[hidden] { display: none; }
+  .tuto-nav #tutoCarnet { flex: 2; }
+  body.tuto-ouvert { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -175,11 +193,11 @@
     <fieldset>
       <legend>Ton carnet de voyage</legend>
       <div id="identite">
-        <p class="aide" style="margin:0 0 14px">Première fois ? Choisis un pseudo et un code à 4 chiffres. Déjà participé ? Mets les mêmes : tes kilomètres s’ajoutent à ton carnet.</p>
+        <p class="aide" style="margin:0 0 14px">Première fois ? Choisis un pseudo et un code secret de 4 à 6 chiffres. Déjà participé ? Mets les mêmes : tes kilomètres s’ajoutent à ton carnet.</p>
         <label class="titre" for="pseudo">Pseudo</label>
         <div class="champ"><input id="pseudo" type="text" autocomplete="nickname" autocapitalize="words" placeholder="Pas ton nom complet"></div>
-        <label class="titre" for="pin" style="margin-top:16px">Code à 4 chiffres</label>
-        <div class="champ pin"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>
+        <label class="titre" for="pin" style="margin-top:16px">Code secret (4 à 6 chiffres)</label>
+        <div class="champ pin"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••"></div>
       </div>
       <p class="moi" id="moi" hidden>Tu participes en tant que <b id="moiPseudo"></b><button type="button" class="lien" id="pasMoi">Ce n’est pas moi</button></p>
       <label class="accord" id="accordBloc" hidden><input id="accord" type="checkbox"> <span>J’accepte que mon pseudo apparaisse dans les classements, sur la TV de la salle.</span></label>
@@ -197,7 +215,7 @@
     <p id="merciSuite"></p>
     <div id="nouveauCarnet" hidden>
       <p class="code">Ton carnet de voyage <b id="merciCarnet"></b></p>
-      <p class="gris" style="margin:-16px 0 24px">Retiens ton pseudo et ton code à 4 chiffres : ils ouvrent ton carnet sur n’importe quel téléphone.</p>
+      <p class="gris" style="margin:-16px 0 24px">Retiens ton pseudo et ton code secret : ils ouvrent ton carnet sur n’importe quel téléphone.</p>
     </div>
     <div id="garderMerci"></div>
     <button type="button" class="bouton" id="voirCarnet">Voir mon carnet</button>
@@ -208,9 +226,9 @@
     <h1>Mon carnet de voyage</h1>
 
     <form id="formCode" hidden>
-      <p class="gris">Entre ton pseudo et ton code à 4 chiffres.</p>
+      <p class="gris">Entre ton pseudo et ton code secret.</p>
       <div class="champ"><input id="code" type="text" autocomplete="nickname" autocapitalize="words" placeholder="Ton pseudo" aria-label="Pseudo"></div>
-      <div class="champ pin" style="margin-top:10px"><input id="codePin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Code à 4 chiffres"></div>
+      <div class="champ pin" style="margin-top:10px"><input id="codePin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••" aria-label="Code secret, 4 à 6 chiffres"></div>
       <p class="erreur" id="erreurCode" role="alert" style="margin-top:14px" hidden></p>
       <button class="bouton principal" id="validerCode" style="margin-top:14px">Ouvrir mon carnet</button>
       <p class="gris">Code oublié ? Demande à un coach : il t’en donne un nouveau.</p>
@@ -219,12 +237,12 @@
     </form>
 
     <form id="formCreer" hidden>
-      <p class="gris">Choisis un pseudo (pas ton nom complet) et un code à 4 chiffres. Ils te serviront à chaque fois : note-les bien.</p>
+      <p class="gris">Choisis un pseudo (pas ton nom complet) et un code secret de 4 à 6 chiffres. Ils te serviront à chaque fois : note-les bien.</p>
       <div class="champ"><input id="nPseudo" type="text" autocomplete="nickname" autocapitalize="words" placeholder="Ton pseudo" aria-label="Pseudo"></div>
-      <p class="gris" style="margin:14px 0 6px">Ton code à 4 chiffres</p>
-      <div class="champ pin"><input id="nPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Code à 4 chiffres"></div>
+      <p class="gris" style="margin:14px 0 6px">Ton code secret (4 à 6 chiffres)</p>
+      <div class="champ pin"><input id="nPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••" aria-label="Code secret, 4 à 6 chiffres"></div>
       <p class="gris" style="margin:14px 0 6px">Répète ton code</p>
-      <div class="champ pin"><input id="nPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Répète le code"></div>
+      <div class="champ pin"><input id="nPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••" aria-label="Répète le code"></div>
       <label class="accord" id="nAccordBloc" hidden><input id="nAccord" type="checkbox"> <span>J’accepte que mon pseudo apparaisse dans les classements, sur la TV de la salle.</span></label>
       <p class="erreur" id="erreurCreer" role="alert" style="margin-top:14px" hidden></p>
       <button class="bouton principal" id="validerCreer" style="margin-top:14px">Créer mon carnet</button>
@@ -234,7 +252,7 @@
     <p class="gris" id="chargement" hidden>Ouverture de ton carnet…</p>
 
     <div id="pages" hidden>
-      <p class="bravo" id="bravo" hidden>Ton carnet est créé ! Retiens bien ton pseudo et ton code à 4 chiffres : ce sont eux qui ouvrent ton carnet, sur n’importe quel téléphone.</p>
+      <p class="bravo" id="bravo" hidden>Ton carnet est créé ! Retiens bien ton pseudo et ton code secret : ce sont eux qui ouvrent ton carnet, sur n’importe quel téléphone.</p>
       <div id="garderCarnet"></div>
       <p class="grand" id="cKm"></p>
       <p class="gris" id="cPart"></p>
@@ -264,20 +282,30 @@
     <button type="button" class="bouton" id="retour" style="margin-top:24px">Ajouter des kilomètres</button>
   </section>
 
-  <section id="tuto" hidden tabindex="-1">
-    <h1>Comment ça marche&nbsp;?</h1>
-    <p class="gris">Le club part faire le tour du monde depuis Fort-de-France : 66 561 km et 41 étapes. Les kilomètres de chacun s’additionnent.</p>
-    <ol class="etapes">
-      <li><b>Fais ton cardio</b><span>Tapis, vélo, elliptique ou rameur : chaque kilomètre compte.</span></li>
-      <li><b>Photographie l’écran</b><span>À la fin de ta séance, prends en photo l’écran de la machine. La distance doit être lisible, pas besoin d’être sur la photo.</span></li>
-      <li><b>Envoie tes kilomètres</b><span>Scanne le QR code de la salle (ou ouvre l’appli), choisis ta machine, tape la distance, ajoute la photo et appuie sur « Envoyer ».</span></li>
-      <li><b>Ton carnet de voyage</b><span>Ton pseudo et ton code à 4 chiffres ouvrent ton carnet : tes kilomètres, tes participations, ta place au classement. Code oublié ? Un coach t’en donne un nouveau.</span></li>
-      <li><b>Le club avance</b><span>Un coach vérifie la photo (les petites distances comptent tout de suite). Suis notre progression sur la TV de la salle, étape après étape.</span></li>
-    </ol>
-    <button type="button" class="bouton principal" id="tutoOk">J’ai compris</button>
-    <button type="button" class="bouton" id="tutoCarnet">Créer mon carnet</button>
-  </section>
 </main>
+
+<div class="tuto-fond" id="tutoFond" hidden role="dialog" aria-modal="true" aria-label="Comment ça marche ?">
+  <div class="tuto-boite" id="tutoBoite">
+    <button type="button" class="tuto-x" id="tutoFermer" aria-label="Fermer">×</button>
+    <div class="tuto-piste" id="tutoPiste">
+      <div class="tuto-rail" id="tutoRail">
+        <div class="tuto-page"><div class="tuto-image">🌍</div><p class="tuto-etape">Bienvenue</p><h2>On part faire le tour du monde&nbsp;!</h2><p>Depuis Fort-de-France, le club doit parcourir <b>66 561 km</b> en <b>41 étapes</b>. Tous les kilomètres de cardio des adhérents s’additionnent.</p></div>
+        <div class="tuto-page"><div class="tuto-image">🏃</div><p class="tuto-etape">Étape 1</p><h2>Fais ton cardio</h2><p><b>Tapis, vélo, elliptique ou rameur</b> : chaque kilomètre compte, même les petits.</p></div>
+        <div class="tuto-page"><div class="tuto-image">📸</div><p class="tuto-etape">Étape 2</p><h2>Photographie l’écran</h2><p>À la fin de ta séance, prends en photo <b>l’écran de la machine</b>. La distance doit être lisible. Pas besoin d’être sur la photo.</p></div>
+        <div class="tuto-page"><div class="tuto-image">📲</div><p class="tuto-etape">Étape 3</p><h2>Envoie tes kilomètres</h2><p>Scanne le QR code de la salle (ou ouvre l’appli), choisis ta machine, tape la distance, ajoute la photo et appuie sur <b>« Envoyer »</b>.</p></div>
+        <div class="tuto-page"><div class="tuto-image">🗺️</div><p class="tuto-etape">Étape 4</p><h2>Le club avance</h2><p>Un coach vérifie ta photo (les petites distances comptent tout de suite). Suis notre progression <b>sur la TV de la salle</b>, étape après étape, et ta place au classement.</p></div>
+        <div class="tuto-page"><div class="tuto-image">📒</div><p class="tuto-etape">Dernière étape</p><h2>Crée ton carnet de voyage</h2><p>Choisis un <b>pseudo</b> et un <b>code secret de 4 à 6 chiffres</b>. Ils ouvrent ton carnet sur n’importe quel téléphone : tes kilomètres, tes participations, ta place.</p></div>
+      </div>
+    </div>
+    <div class="tuto-points" id="tutoPoints"></div>
+    <div class="tuto-nav">
+      <button type="button" class="bouton" id="tutoPrec">Retour</button>
+      <button type="button" class="bouton principal" id="tutoSuiv">Suivant</button>
+      <button type="button" class="bouton principal" id="tutoCarnet" hidden>Créer mon carnet</button>
+    </div>
+    <button type="button" class="bouton discret" id="tutoPlusTard" style="margin-top:6px">Plus tard</button>
+  </div>
+</div>
 
 <script>
 function kcHorsLigne(m) {
@@ -341,7 +369,7 @@ kcPont.formulaire(function (D) {
     return j;
   }
 
-  // ───────── Le carnet : pseudo + code à 4 chiffres ─────────
+  // ───────── Le carnet : pseudo + code secret (4 à 6 chiffres) ─────────
 
   function retenir(c) {
     try {
@@ -351,7 +379,7 @@ kcPont.formulaire(function (D) {
   /** { pseudo, code, classement } : confirmé par le serveur au moins une fois, sur ce téléphone. */
   var connu = null;
   try { connu = JSON.parse(localStorage.getItem('kcwt-moi')); } catch (e) {}
-  if (connu && (!connu.pseudo || !/^\d{4}$/.test(connu.code || ''))) connu = null;
+  if (connu && (!connu.pseudo || !/^\d{4,6}$/.test(connu.code || ''))) connu = null;
   var envoye = false;  // une participation vient de partir, le formulaire est à vider
   var vueActuelle = '';
 
@@ -393,7 +421,7 @@ kcPont.formulaire(function (D) {
     actualiserBoutonsCarnet();
   }
   el('pasMoi').onclick = function () { oublier(); el('pseudo').focus(); };
-  el('pin').oninput = el('codePin').oninput = el('nPin').oninput = el('nPin2').oninput = function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); };
+  el('pin').oninput = el('codePin').oninput = el('nPin').oninput = el('nPin2').oninput = function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); };
   actualiserIdentite();
   montrer(vueAccueil(), true);
   vueActuelle = 'formulaire';
@@ -493,7 +521,7 @@ kcPont.formulaire(function (D) {
     if (enKm(d, m) > m.max) return 'Distance trop grande pour « ' + m.nom + ' » : ' + nombreFr(m.max) + ' km maximum.';
     if (!photo) return 'Ajoute une photo de l’écran de la machine.';
     if (!connu && el('pseudo').value.trim().length < 2) return 'Choisis un pseudo (2 caractères minimum).';
-    if (!connu && !/^\d{4}$/.test(el('pin').value)) return 'Choisis un code à 4 chiffres.';
+    if (!connu && !/^\d{4,6}$/.test(el('pin').value)) return 'Choisis un code secret de 4 à 6 chiffres.';
     return '';
   }
 
@@ -552,8 +580,8 @@ kcPont.formulaire(function (D) {
   // ───────── Mon carnet ─────────
 
   function afficherVue(nom) {
-    ['formulaire', 'merci', 'carnet', 'ferme', 'bientot', 'tuto'].forEach(function (v) { montrer(v, v === (nom === 'formulaire' ? vueAccueil() : nom)); });
-    montrer('ouvrirCarnet', nom !== 'carnet'); montrer('ouvrirTuto', nom !== 'tuto');
+    ['formulaire', 'merci', 'carnet', 'ferme', 'bientot'].forEach(function (v) { montrer(v, v === (nom === 'formulaire' ? vueAccueil() : nom)); });
+    montrer('ouvrirCarnet', nom !== 'carnet');
     vueActuelle = nom;
     window.scrollTo(0, 0);
   }
@@ -591,7 +619,7 @@ kcPont.formulaire(function (D) {
     e.preventDefault();
     if (el('validerCode').disabled) return;
     var pseudo = el('code').value.replace(/\s+/g, ' ').trim(), code = el('codePin').value;
-    if (pseudo.length < 2 || !/^\d{4}$/.test(code)) { dire('erreurCode', 'Entre ton pseudo et ton code à 4 chiffres.'); return; }
+    if (pseudo.length < 2 || !/^\d{4,6}$/.test(code)) { dire('erreurCode', 'Entre ton pseudo et ton code secret.'); return; }
     el('validerCode').disabled = true; dire('erreurCode', '');
     demanderCarnet({ action: 'ouvrir', pseudo: pseudo, code: code }, function (c) {
       el('validerCode').disabled = false; el('codePin').value = '';
@@ -615,7 +643,7 @@ kcPont.formulaire(function (D) {
     if (el('validerCreer').disabled) return;
     var pseudo = el('nPseudo').value.replace(/\s+/g, ' ').trim(), code = el('nPin').value;
     if (pseudo.length < 2) { dire('erreurCreer', 'Choisis un pseudo (2 caractères minimum).'); return; }
-    if (!/^\d{4}$/.test(code)) { dire('erreurCreer', 'Ton code, ce sont 4 chiffres.'); return; }
+    if (!/^\d{4,6}$/.test(code)) { dire('erreurCreer', 'Ton code secret : de 4 à 6 chiffres.'); return; }
     if (code !== el('nPin2').value) { dire('erreurCreer', 'Les deux codes ne sont pas les mêmes. Retape-les.'); el('nPin2').value = ''; return; }
     el('validerCreer').disabled = true; dire('erreurCreer', '');
     demanderCarnet({ action: 'creer', pseudo: pseudo, code: code, classement: D.classement && el('nAccord').checked }, function (c) {
@@ -625,7 +653,7 @@ kcPont.formulaire(function (D) {
       el('carnet').focus(); window.scrollTo(0, 0);
     }, function (m) { el('validerCreer').disabled = false; dire('erreurCreer', m); });
   };
-  el('bientotCarnet').onclick = el('tutoCarnet').onclick = function () { if (connu) ouvrirCarnet(); else montrerCreer(); };
+  el('bientotCarnet').onclick = function () { if (connu) ouvrirCarnet(); else montrerCreer(); };
   function actualiserBoutonsCarnet() {
     el('bientotCarnet').textContent = el('tutoCarnet').textContent = connu ? 'Voir mon carnet' : 'Créer mon carnet';
     montrer('bientotCarnetTexte', !connu);
@@ -633,18 +661,62 @@ kcPont.formulaire(function (D) {
 
   // ───────── Comment ça marche ─────────
 
-  var TUTO = 'kcwt-tuto', avantTuto = 'formulaire';
+  var TUTO = 'kcwt-tuto', tutoPage = 0, tutoNb = el('tutoRail').children.length, tutoAvant = null;
+  for (var t = 0; t < tutoNb; t++) {
+    (function (n) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Page ' + (n + 1));
+      b.onclick = function () { allerTuto(n); };
+      el('tutoPoints').appendChild(b);
+    })(t);
+  }
+  function allerTuto(n) {
+    tutoPage = Math.max(0, Math.min(tutoNb - 1, n));
+    el('tutoRail').style.transform = 'translateX(' + (-100 * tutoPage) + '%)';
+    var points = el('tutoPoints').children;
+    for (var i = 0; i < points.length; i++) points[i].className = i === tutoPage ? 'actif' : '';
+    var fin = tutoPage === tutoNb - 1;
+    el('tutoPrec').hidden = tutoPage === 0;
+    montrer('tutoSuiv', !fin); montrer('tutoCarnet', fin);
+    el('tutoPlusTard').textContent = fin ? 'Plus tard' : 'Passer';
+  }
   function ouvrirTuto() {
     if (enCours) return;
-    if (vueActuelle && vueActuelle !== 'tuto') avantTuto = vueActuelle;
+    tutoAvant = document.activeElement;
     actualiserBoutonsCarnet();
-    afficherVue('tuto'); el('tuto').focus();
+    allerTuto(0);
+    montrer('tutoFond', true); document.body.classList.add('tuto-ouvert');
+    el('tutoSuiv').focus();
+  }
+  function fermerTuto() {
+    try { localStorage.setItem(TUTO, '1'); } catch (e) {}
+    montrer('tutoFond', false); document.body.classList.remove('tuto-ouvert');
+    if (tutoAvant && tutoAvant.focus) tutoAvant.focus();
   }
   el('ouvrirTuto').onclick = el('bientotTuto').onclick = el('formTuto').onclick = ouvrirTuto;
-  el('tutoOk').onclick = function () {
-    try { localStorage.setItem(TUTO, '1'); } catch (e) {}
-    afficherVue(avantTuto === 'carnet' ? 'carnet' : avantTuto === 'merci' ? 'merci' : 'formulaire');
+  el('tutoSuiv').onclick = function () { allerTuto(tutoPage + 1); };
+  el('tutoPrec').onclick = function () { allerTuto(tutoPage - 1); };
+  el('tutoFermer').onclick = el('tutoPlusTard').onclick = fermerTuto;
+  el('tutoFond').onclick = function (e) { if (e.target === el('tutoFond')) fermerTuto(); };
+  el('tutoCarnet').onclick = function () {
+    fermerTuto();
+    if (connu) ouvrirCarnet(); else montrerCreer();
   };
+  document.addEventListener('keydown', function (e) {
+    if (el('tutoFond').hidden) return;
+    if (e.key === 'Escape') fermerTuto();
+    else if (e.key === 'ArrowRight') allerTuto(tutoPage + 1);
+    else if (e.key === 'ArrowLeft') allerTuto(tutoPage - 1);
+  });
+  // Glisser du doigt pour changer de page.
+  (function () {
+    var x0 = null, y0 = 0;
+    el('tutoPiste').addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    el('tutoPiste').addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) allerTuto(tutoPage + (dx < 0 ? 1 : -1));
+    });
+  })();
 
   function ligne(liste, gauche, petit, droite, classe) {
     var li = document.createElement('li'), g = document.createElement('div'), d = document.createElement('div');
