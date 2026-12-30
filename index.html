@@ -813,6 +813,20 @@ kcPont.formulaire(function (D) {
       if (i0 >= fin) return club;
       return normer(entre(route[i0], route[i0 + 1] || club, f - i0));
     }
+    // Les étoiles, toujours les mêmes d'une image à l'autre.
+    var etoiles = [];
+    for (var ei = 0; ei < 130; ei++) etoiles.push({ x: Math.random(), y: Math.random(), r: Math.random() < .15 ? 2 : 1, a: .25 + Math.random() * .6, v: 1 + Math.random() * 3, p: Math.random() * 6 });
+    // Six points ronds dessinés une fois, du plus sombre au plus brillant.
+    var lutins = [];
+    for (var li = 0; li < 6; li++) {
+      var lc = document.createElement('canvas'); lc.width = lc.height = 32; var lx2 = lc.getContext('2d');
+      var b = li / 5, gr = lx2.createRadialGradient(13, 12, 1, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(' + Math.round(150 + 100 * b) + ',' + Math.round(220 + 35 * b) + ',' + Math.round(190 + 50 * b) + ',' + (.35 + .65 * b) + ')');
+      gr.addColorStop(.42, 'rgba(112,188,149,' + (.3 + .7 * b) + ')');
+      gr.addColorStop(.62, 'rgba(70,140,110,' + (.15 + .45 * b) + ')');
+      gr.addColorStop(1, 'rgba(70,140,110,0)');
+      lx2.fillStyle = gr; lx2.fillRect(0, 0, 32, 32); lutins.push(lc);
+    }
     var debut = null, DUREE = 4800;
     function image(maintenant) {
       if (termine) return;
@@ -829,58 +843,107 @@ kcPont.formulaire(function (D) {
         return [ x1 * ca + v[2] * sa, CX + R * y1, CY - R * (-x1 * sa + v[2] * ca)];
       }
       cx2.clearRect(0, 0, W, H);
-      // Halo et océan.
-      var g = cx2.createRadialGradient(CX, CY, R * .9, CX, CY, R * 1.22);
-      g.addColorStop(0, 'rgba(112,188,149,.28)'); g.addColorStop(1, 'rgba(112,188,149,0)');
-      cx2.fillStyle = g; cx2.beginPath(); cx2.arc(CX, CY, R * 1.22, 0, 7); cx2.fill();
-      g = cx2.createRadialGradient(CX - R * .35, CY - R * .35, R * .1, CX, CY, R);
-      g.addColorStop(0, '#1b2a2e'); g.addColorStop(1, '#0a1113');
-      cx2.fillStyle = g; cx2.beginPath(); cx2.arc(CX, CY, R, 0, 7); cx2.fill();
-      // Les terres, en points verts plus clairs vers le centre.
-      var r = Math.max(.9, Math.min(R * .0095, 3.6)), paquets = [[], [], [], []], q, p;
-      for (var i = 0; i < terre.length; i++) {
-        p = proj(terre[i]);
-        if (p[0] <= 0 || p[1] < -4 || p[1] > W + 4 || p[2] < -4 || p[2] > H + 4) continue;
-        paquets[Math.min(3, Math.floor(p[0] * 4))].push(p);
-      }
-      cx2.fillStyle = VERT;
-      for (q = 0; q < 4; q++) {
-        cx2.globalAlpha = .22 + q * .26; cx2.beginPath();
-        for (i = 0; i < paquets[q].length; i++) { p = paquets[q][i]; cx2.rect(p[1] - r, p[2] - r, 2 * r, 2 * r); }
-        cx2.fill();
+      // Le ciel : des étoiles qui scintillent, qui s'écartent un peu quand on plonge.
+      var ec = 1 + zoom * .35;
+      for (var si = 0; si < etoiles.length; si++) {
+        var st = etoiles[si], sx = W / 2 + (st.x - .5) * W * ec, sy = H / 2 + (st.y - .5) * H * ec;
+        cx2.globalAlpha = st.a * (.55 + .45 * Math.sin(t * st.v + st.p));
+        cx2.fillStyle = '#fff'; cx2.fillRect(sx, sy, st.r, st.r);
       }
       cx2.globalAlpha = 1;
-      // Le trajet : tout en léger, la partie parcourue en blanc lumineux.
+      // L'atmosphère : un halo vert qui brille sur le bord.
+      var g = cx2.createRadialGradient(CX, CY, R * .92, CX, CY, R * 1.25);
+      g.addColorStop(0, 'rgba(112,188,149,.0)'); g.addColorStop(.18, 'rgba(112,188,149,.5)'); g.addColorStop(.45, 'rgba(112,188,149,.16)'); g.addColorStop(1, 'rgba(112,188,149,0)');
+      cx2.fillStyle = g; cx2.beginPath(); cx2.arc(CX, CY, R * 1.25, 0, 7); cx2.fill();
+      // L'océan, éclairé d'en haut à gauche, la nuit de l'autre côté.
+      g = cx2.createRadialGradient(CX - R * .42, CY - R * .48, R * .05, CX - R * .1, CY - R * .1, R * 1.15);
+      g.addColorStop(0, '#2a4a4a'); g.addColorStop(.45, '#122125'); g.addColorStop(1, '#04080a');
+      cx2.fillStyle = g; cx2.beginPath(); cx2.arc(CX, CY, R, 0, 7); cx2.fill();
+      // Les terres : des points ronds, plus brillants côté soleil.
+      var r = Math.max(1.1, Math.min(R * .0105, 4.2)), p, q, lum;
+      var paquets = [[], [], [], [], [], []];
+      for (var i = 0; i < terre.length; i++) {
+        p = proj(terre[i]);
+        if (p[0] <= 0 || p[1] < -6 || p[1] > W + 6 || p[2] < -6 || p[2] > H + 6) continue;
+        // n · lumière (profondeur, droite, haut), avec la lumière qui vient d'en haut à gauche, devant.
+        var ny = (p[1] - CX) / R, nz = (CY - p[2]) / R;
+        lum = Math.max(0, p[0] * .66 - ny * .46 + nz * .6);
+        lum = Math.min(1, .18 + lum * .95) * Math.min(1, p[0] * 3.2);
+        paquets[Math.min(5, Math.floor(lum * 6))].push(p);
+      }
+      for (q = 0; q < 6; q++) {
+        var sp = lutins[q];
+        for (i = 0; i < paquets[q].length; i++) { p = paquets[q][i]; cx2.drawImage(sp, p[1] - r * 1.6, p[2] - r * 1.6, r * 3.2, r * 3.2); }
+      }
+      // Reflet du bord, comme une lumière rasante sur la sphère.
+      g = cx2.createRadialGradient(CX, CY, R * .8, CX, CY, R);
+      g.addColorStop(0, 'rgba(112,188,149,0)'); g.addColorStop(1, 'rgba(112,188,149,.22)');
+      cx2.fillStyle = g; cx2.beginPath(); cx2.arc(CX, CY, R, 0, 7); cx2.fill();
+
+      // Le trajet : à venir en pointillé léger, parcouru en traînée lumineuse.
       var tete = avant ? 0 : doux((t - .4) / 2.7) * fin;
       function trait(de, a, couleur, epaisseur) {
         cx2.strokeStyle = couleur; cx2.lineWidth = epaisseur; cx2.lineJoin = cx2.lineCap = 'round'; cx2.beginPath();
         var lev = true;
-        for (var i = de; i <= a && i < route.length; i++) {
+        for (var i = Math.max(0, de); i <= a && i < route.length; i++) {
           var p = proj(route[i]);
           if (p[0] < .02) { lev = true; continue; }
           if (lev) cx2.moveTo(p[1], p[2]); else cx2.lineTo(p[1], p[2]); lev = false;
         }
         cx2.stroke();
       }
-      trait(0, route.length - 1, 'rgba(255,255,255,.16)', Math.max(1, R * .006));
+      if (cx2.setLineDash) cx2.setLineDash([Math.max(2, R * .01), Math.max(5, R * .025)]);
+      trait(Math.floor(tete), route.length - 1, 'rgba(255,255,255,.28)', Math.max(1.2, R * .005));
+      if (cx2.setLineDash) cx2.setLineDash([]);
       if (tete > 0) {
-        trait(0, Math.floor(tete), 'rgba(112,188,149,.45)', Math.max(4, R * .028));
-        trait(0, Math.floor(tete), '#fff', Math.max(2, R * .011));
+        var it = Math.floor(tete);
+        trait(0, it, 'rgba(112,188,149,.35)', Math.max(5, R * .03));
+        trait(0, it, 'rgba(255,255,255,.85)', Math.max(1.8, R * .009));
+        // La comète : les derniers points plus épais et plus brillants.
+        for (var cseg = 0; cseg < 14; cseg++) {
+          var k0 = it - 14 + cseg; if (k0 < 0) continue;
+          var force = (cseg + 1) / 14;
+          trait(k0, k0 + 1, 'rgba(255,255,255,' + (.35 + .65 * force) + ')', Math.max(2, R * (.009 + .012 * force)));
+        }
       }
+      // Les étapes : celles déjà franchies scintillent.
       etapesV.forEach(function (v, i) {
         p = proj(v); if (p[0] < .05) return;
-        cx2.fillStyle = E[i] && E[i][2] <= km ? '#fff' : 'rgba(255,255,255,.35)';
-        cx2.beginPath(); cx2.arc(p[1], p[2], Math.max(1.6, R * .009), 0, 7); cx2.fill();
+        var faite = !avant && E[i] && E[i][2] <= km && i <= (tete / fin) * (E.length - 1) + .5;
+        var re = Math.max(1.8, R * .01);
+        if (faite) {
+          var sc = .5 + .5 * Math.sin(t * 5 + i * 1.7);
+          cx2.fillStyle = 'rgba(112,188,149,' + (.25 + .3 * sc) + ')'; cx2.beginPath(); cx2.arc(p[1], p[2], re * (2.2 + sc), 0, 7); cx2.fill();
+          cx2.fillStyle = '#fff';
+        } else cx2.fillStyle = 'rgba(255,255,255,.4)';
+        cx2.beginPath(); cx2.arc(p[1], p[2], re, 0, 7); cx2.fill();
       });
-      // Le club : un point qui pulse.
-      p = proj(avant || tete >= fin ? (avant ? depart : club) : centre((t - .4) / 2.7));
+      // Le club : la tête de la comète pendant le voyage, puis un point qui pulse.
+      var arrive = avant || tete >= fin;
+      p = proj(arrive ? (avant ? depart : club) : centre((t - .4) / 2.7));
       if (p[0] > 0) {
-        var pulse = (t * 1.4) % 1;
-        cx2.strokeStyle = 'rgba(112,188,149,' + (1 - pulse) + ')'; cx2.lineWidth = 3;
-        cx2.beginPath(); cx2.arc(p[1], p[2], 8 + pulse * 26, 0, 7); cx2.stroke();
+        g = cx2.createRadialGradient(p[1], p[2], 0, p[1], p[2], 34);
+        g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.25, 'rgba(112,188,149,.6)'); g.addColorStop(1, 'rgba(112,188,149,0)');
+        cx2.fillStyle = g; cx2.beginPath(); cx2.arc(p[1], p[2], 34, 0, 7); cx2.fill();
+        // Le flash à l'arrivée.
+        var fl = (t - 3.1) / .9;
+        if (fl > 0 && fl < 1) {
+          cx2.strokeStyle = 'rgba(255,255,255,' + (1 - fl) + ')'; cx2.lineWidth = 3 + 6 * (1 - fl);
+          cx2.beginPath(); cx2.arc(p[1], p[2], 10 + fl * m * .45, 0, 7); cx2.stroke();
+          cx2.strokeStyle = 'rgba(112,188,149,' + (1 - fl) * .8 + ')'; cx2.lineWidth = 2;
+          cx2.beginPath(); cx2.arc(p[1], p[2], 10 + fl * m * .3, 0, 7); cx2.stroke();
+          g = cx2.createRadialGradient(p[1], p[2], 0, p[1], p[2], m * .6);
+          g.addColorStop(0, 'rgba(200,255,225,' + .35 * (1 - fl) + ')'); g.addColorStop(1, 'rgba(200,255,225,0)');
+          cx2.fillStyle = g; cx2.fillRect(0, 0, W, H);
+        }
+        if (arrive) {
+          var pulse = (t * 1.3) % 1;
+          cx2.strokeStyle = 'rgba(112,188,149,' + (1 - pulse) + ')'; cx2.lineWidth = 3;
+          cx2.beginPath(); cx2.arc(p[1], p[2], 9 + pulse * 28, 0, 7); cx2.stroke();
+        }
         cx2.fillStyle = VERT; cx2.beginPath(); cx2.arc(p[1], p[2], 8, 0, 7); cx2.fill();
         cx2.fillStyle = '#fff'; cx2.beginPath(); cx2.arc(p[1], p[2], 3.5, 0, 7); cx2.fill();
-        var etiq = Math.max(0, Math.min(1, (t - 3.2) / .5));
+        var etiq = Math.max(0, Math.min(1, (t - 3.3) / .5));
         if (etiq > 0) {
           cx2.globalAlpha = etiq; cx2.font = '800 15px Montserrat, Arial, sans-serif'; cx2.textAlign = 'left';
           var mot = avant ? 'DÉPART · FORT-DE-FRANCE' : 'LE CLUB EST ICI';
